@@ -7,7 +7,7 @@
 const crypto = require("crypto");
 const { calc, faixa, media, hojeBR, pad } = require("./lembretes").interno;
 
-const LINHAS = ["Ergo", "Fisio", "Quiro", "AF", "Enfermagem/Med"];
+const LINHAS = ["Ergo", "Fisio/Quiro", "AF", "Enfermagem/Med"];
 let cache = null; // { chave, em, dados }
 
 function chaveOk(req) {
