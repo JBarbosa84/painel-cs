@@ -16,7 +16,7 @@ const TENANT = process.env.TENANT_ID;
 const CLIENT = process.env.CLIENT_ID;
 const JWKS = createRemoteJWKSet(new URL(`https://login.microsoftonline.com/${TENANT}/discovery/v2.0/keys`));
 const tabela = TableClient.fromConnectionString(process.env.TABLES_CONNECTION, "painelcs");
-const LINHAS = ["Ergo", "Fisio", "Quiro", "AF", "Enfermagem/Med"];
+const LINHAS = ["Ergo", "Fisio/Quiro", "AF", "Enfermagem/Med"];
 const CONFIG_PADRAO = { diaFechamento: 10, faixaOk: 85, faixaAtencao: 70, reabertos: [], admins: [] };
 
 class ErroHttp extends Error { constructor(status, msg) { super(msg); this.status = status; } }
