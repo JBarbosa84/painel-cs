@@ -2,8 +2,8 @@
 "use strict";
 
 /* ---------- constantes de negócio ---------- */
-const LINHAS = ["Ergo", "Fisio", "Quiro", "AF", "Enfermagem/Med"];
-const COR_LINHA = { "Ergo": "var(--s-ergo)", "Fisio": "var(--s-fisio)", "Quiro": "var(--s-quiro)", "AF": "var(--s-af)", "Enfermagem/Med": "var(--s-enf)" };
+const LINHAS = ["Ergo", "Fisio/Quiro", "AF", "Enfermagem/Med"];
+const COR_LINHA = { "Ergo": "var(--s-ergo)", "Fisio/Quiro": "var(--s-fisio)", "AF": "var(--s-af)", "Enfermagem/Med": "var(--s-enf)" };
 const MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 const MESES_L = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 const FREQ = { "Mensal": 1, "Bimestral": 2, "Trimestral": 3, "Semestral": 6, "Anual": 12, "Sem visita": 0 };
@@ -464,7 +464,7 @@ function viewHistorico() {
 function viewCriterios() {
   return [h("section", { class: "painel" }, h("h2", { text: "Como a nota é calculada" }),
     h("div", { class: "ajuda" }, h("ol", {},
-      h("li", { text: "Cada linha de serviço do cliente (Ergo, Fisio, Quiro, AF, Enfermagem/Med) é avaliada separadamente todo mês." }),
+      h("li", { text: "Cada linha de serviço do cliente (Ergo, Fisio/Quiro, AF, Enfermagem/Med) é avaliada separadamente todo mês." }),
       h("li", { text: "A nota do mês é a média simples dos quatro critérios. Critérios marcados como N/A saem da conta." }),
       h("li", { text: "A visita só entra na conta nos meses previstos pela frequência da unidade (mensal, bimestral, trimestral, semestral). Se houver visita registrada fora do ciclo, ela conta." }),
       h("li", { text: "Relatório, visita e contato são calculados a partir dos registros (data, canal, contato com o gestor). Objetivos é escolhido pelo responsável da unidade." }),
