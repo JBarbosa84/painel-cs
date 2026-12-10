@@ -81,6 +81,10 @@ function fechado(ano, mes) {
 }
 function prazoFechamento(ano, mes) { const d = new Date(ano, mes, Number(S.config.diaFechamento) || 10); return d.toLocaleDateString("pt-BR"); }
 function antesInicio(u, ano, mes) { return !!u.inicio && `${ano}-${pad(mes)}` < u.inicio; }
+// Unidade inativa: o histórico até o mês anterior a "inativoDesde" continua valendo; dali em diante sai da conta.
+function inativaEm(u, ano, mes) { return u.ativo === false && (!u.inativoDesde || `${ano}-${pad(mes)}` >= u.inativoDesde); }
+function foraVigencia(u, ano, mes) { return antesInicio(u, ano, mes) || inativaEm(u, ano, mes); }
+const mesAno = (ym) => (ym ? `${MESES[Number(ym.slice(5, 7)) - 1]}/${ym.slice(0, 4)}` : "");
 function relNivel(data, ano, mes) {
   // Relatório do mês M: até o dia 10 do mês seguinte = 100; dia 11 a 15 = 50; depois = 0.
   const [y, m, d] = data.split("-").map(Number);
@@ -91,7 +95,7 @@ function relNivel(data, ano, mes) {
 }
 function avalDe(uid) { return { doc: S.aval[uid] }; }
 function calc(u, ano, mes, mOver) {
-  if (futuro(ano, mes) || antesInicio(u, ano, mes)) return { vazio: true };
+  if (futuro(ano, mes) || foraVigencia(u, ano, mes)) return { vazio: true };
   const { doc } = avalDe(u.id, ano);
   const m = mOver || (doc && doc.meses && doc.meses[pad(mes)]) || {};
   const imp = m.importado || {};
@@ -137,7 +141,7 @@ function perfilDe(l) { return l && l.perfil === "coordenador" ? "coordenador" : 
 function veEquipe() { return S.admin || (S.eu && S.eu.perfil === "coordenador"); }
 function meuLider() { if (!S.eu || !S.eu.liderId || !S.lideres[S.eu.liderId]) return null; return { id: S.eu.liderId, ...S.lideres[S.eu.liderId] }; }
 function unidadesEscopo() {
-  let us = Object.entries(S.unidades).map(([id, u]) => ({ id, ...u })).filter((u) => u.ativo !== false);
+  let us = Object.entries(S.unidades).map(([id, u]) => ({ id, ...u })).filter((u) => u.ativo !== false || u.inativoDesde);
   if (!S.admin && !meuLider()) us = [];
   return us;
 }
@@ -243,7 +247,7 @@ function renderMain() {
 }
 
 function viewGeral() {
-  const us = unidadesFiltradas();
+  const us = unidadesFiltradas().filter((u) => !inativaEm(u, S.ano, S.mes));
   if (!unidadesEscopo().length) return [h("div", { class: "vazio" }, h("h3", { text: "Nenhuma unidade na carteira" }), S.admin ? "Cadastre a primeira unidade em Cadastro → Unidades." : "Nenhuma unidade está atribuída a você ou à sua área ainda.")];
   const ano = S.ano, mes = S.mes;
   const cs = us.map((u) => ({ u, c: calc(u, ano, mes), cp: mes > 1 ? calc(u, ano, mes - 1) : null }));
@@ -434,7 +438,7 @@ function tabelaCarteira(cs) {
 
 /* ---------- histórico ---------- */
 function viewHistorico() {
-  const us = unidadesFiltradas();
+  const us = unidadesFiltradas().filter((u) => !inativaEm(u, S.ano, 1));
   if (!us.length) return [h("div", { class: "vazio", text: "Nenhuma unidade com esses filtros." })];
   const linhas = [];
   let cliAnt = null;
@@ -484,7 +488,7 @@ function montarGaveta(cab, corpo, rod) {
   document.addEventListener("keydown", escFecha);
 }
 function podeEditar(u, ano, mes) {
-  if (futuro(ano, mes) || antesInicio(u, ano, mes)) return false;
+  if (futuro(ano, mes) || foraVigencia(u, ano, mes)) return false;
   if (S.admin) return true;
   return !!meuLider() && !!S.unidades[u.id] && !fechado(ano, mes);
 }
@@ -647,7 +651,7 @@ function cadUnidades() {
         h("td", {}, h("span", { class: "tag-linha" }, h("i", { style: `background:${COR_LINHA[u.linha]}` }), u.linha)),
         h("td", { text: nomeLider(S.lideres[u.liderId]) }), h("td", { text: u.gestorCliente || "—" }),
         h("td", {}, u.classFinan ? h("span", { class: "classe", text: u.classFinan }) : "—"), h("td", { text: u.freqVisita }),
-        h("td", {}, u.ativo === false ? h("span", { class: "pill p-neutro", text: "Inativa" }) : h("span", { class: "pill p-ok", text: "Ativa" })),
+        h("td", {}, u.ativo === false ? h("span", { class: "pill p-neutro", text: u.inativoDesde ? `Inativa desde ${mesAno(u.inativoDesde)}` : "Inativa" }) : h("span", { class: "pill p-ok", text: "Ativa" })),
         h("td", {}, h("button", { class: "btn btn-sm", onclick: () => editarUnidade(u.id), text: "Editar" }))))))));
 }
 function editarUnidade(uid) {
@@ -666,13 +670,21 @@ function editarUnidade(uid) {
     liderId: h("select", { id: "u-lider", value: u.liderId || "" }, h("option", { value: "", text: "Sem responsável (diretoria)" }), Object.entries(S.lideres).map(([id, l]) => h("option", { value: id, text: nomeLider(l) }))),
     inicio: h("input", { id: "u-inicio", type: "month", value: u.inicio || "" }),
     ativo: h("input", { id: "u-ativo", type: "checkbox", checked: u.ativo !== false }),
+    inativoDesde: h("input", { id: "u-inativo", type: "month", value: u.inativoDesde || `${HOJE.getFullYear()}-${pad(HOJE.getMonth() + 1)}` }),
   };
+  const boxInativo = h("label", { class: "campo", style: "max-width:260px;margin-top:8px" }, h("span", { text: "Inativa desde (mês)" }), els.inativoDesde,
+    h("small", { style: "color:var(--texto-3);font-size:11.5px", text: "Os meses anteriores continuam no histórico e nas notas. A partir deste mês a unidade sai da conta." }));
+  const mostrarInativo = () => { boxInativo.style.display = els.ativo.checked ? "none" : ""; };
+  els.ativo.addEventListener("change", mostrarInativo); mostrarInativo();
   const salvar = async () => {
     const novo = { ...u };
     for (const k of ["cliente", "unidade", "servico", "gestorCliente"]) novo[k] = els[k].value.trim();
     novo.cliente = novo.cliente.toUpperCase();
     novo.linha = els.linha.value; novo.classFinan = els.classFinan.value || null; novo.freqVisita = els.freqVisita.value;
     novo.refVisita = Number(els.refVisita.value); novo.liderId = els.liderId.value || null; novo.inicio = els.inicio.value || null; novo.ativo = els.ativo.checked;
+    novo.inativoDesde = novo.ativo ? null : els.inativoDesde.value || null;
+    if (!novo.ativo && !novo.inativoDesde) return toast("Informe desde quando a unidade está inativa.");
+    if (!novo.ativo && novo.inicio && novo.inativoDesde <= novo.inicio) return toast("A inatividade precisa ser depois do mês em que a unidade começou a ser avaliada.");
     if (!novo.cliente || !novo.unidade) return toast("Preencha cliente e unidade.");
     novo.biUnidadeId = slug([novo.cliente, novo.unidade]);
     const id = uid || slug([novo.cliente, novo.unidade, novo.linha]);
@@ -689,7 +701,7 @@ function editarUnidade(uid) {
     campo("Gestor do cliente", els.gestorCliente), campo("Classe financeira (faturamento)", els.classFinan),
     campo("Frequência de visita", els.freqVisita), campo("Primeiro mês do ciclo de visita", els.refVisita),
     campo("Responsável (carteira)", els.liderId), campo("Avaliada a partir de", els.inicio)),
-    h("label", { class: "check" }, els.ativo, "Unidade ativa (aparece nas carteiras e na nota)"))],
+    h("label", { class: "check" }, els.ativo, "Unidade ativa (aparece nas carteiras e na nota)"), boxInativo)],
   [h("span"), h("div", { style: "display:flex;gap:8px" }, h("button", { class: "btn", onclick: fecharGaveta, text: "Cancelar" }), h("button", { class: "btn btn-pri", onclick: salvar, text: "Salvar unidade" }))]);
 }
 function cadLideres() {
