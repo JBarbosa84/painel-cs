@@ -172,6 +172,7 @@ rota("unidade", ["PUT", "POST"], async (req) => {
     freqVisita: ["Mensal", "Bimestral", "Trimestral", "Semestral", "Anual", "Sem visita"].includes(d.freqVisita) ? d.freqVisita : "Sem visita",
     refVisita: Math.min(12, Math.max(1, Number(d.refVisita) || 1)), liderId: d.liderId || null,
     inicio: /^\d{4}-\d{2}$/.test(d.inicio || "") ? d.inicio : null, ativo: d.ativo !== false,
+    inativoDesde: d.ativo === false && /^\d{4}-\d{2}$/.test(d.inativoDesde || "") ? d.inativoDesde : null,
     biUnidadeId: txt(d.biUnidadeId, 200), origem: txt(d.origem, 30) || "sistema",
   };
   await gravar("unidade", b.id, u);
