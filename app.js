@@ -832,5 +832,22 @@ async function iniciar() {
   else tudo();
   window.addEventListener("focus", () => { if (S.conta && !S.gaveta && Date.now() - S.carregadoEm > 60000) carregar(); });
 }
+/* ---------- tema: Automático (segue o sistema) → Escuro → Claro ---------- */
+(function tema() {
+  const bt = $("tema"); if (!bt) return;
+  const ROT = { auto: "◐ Tema: automático", dark: "☾ Tema: escuro", light: "☀ Tema: claro" };
+  const ler = () => { try { const t = localStorage.getItem("painelcs-tema"); return t === "dark" || t === "light" ? t : "auto"; } catch (e) { return "auto"; } };
+  const aplicar = (t) => {
+    if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", t);
+    bt.textContent = ROT[t]; bt.title = t === "auto" ? "Segue o tema claro/escuro do seu computador. Clique para trocar." : "Clique para trocar o tema.";
+  };
+  bt.addEventListener("click", () => {
+    const prox = { auto: "dark", dark: "light", light: "auto" }[ler()];
+    try { if (prox === "auto") localStorage.removeItem("painelcs-tema"); else localStorage.setItem("painelcs-tema", prox); } catch (e) {}
+    aplicar(prox); if (S.conta) tudo();
+  });
+  aplicar(ler());
+})();
+
 iniciar();
 })();
