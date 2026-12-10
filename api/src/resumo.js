@@ -65,7 +65,7 @@ module.exports = function registrar({ rota, listar, ler, ErroHttp }) {
     if (cache && cache.chave === k && Date.now() - cache.em < 5 * 60 * 1000) return cache.dados;
 
     const config = { diaFechamento: 10, faixaOk: 85, faixaAtencao: 70, ...((await ler("config", "geral")) || {}) };
-    const unidades = Object.entries(await listar("unidade")).filter(([, u]) => u.ativo !== false);
+    const unidades = Object.entries(await listar("unidade")).filter(([, u]) => u.ativo !== false || u.inativoDesde);
     const ant = mes === 1 ? { ano: ano - 1, mes: 12 } : { ano, mes: mes - 1 };
     const av = {};
     for (const a of [...new Set([ano, ant.ano])]) for (const [rk, m] of Object.entries(await listar(`av-${a}`))) av[`${a}|${rk}`] = m;
