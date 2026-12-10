@@ -43,6 +43,7 @@ function relNivel(data, ano, mes) {
 }
 function calc(u, ano, mes, m) {
   if (u.inicio && `${ano}-${pad(mes)}` < u.inicio) return null;
+  if (u.ativo === false && (!u.inativoDesde || `${ano}-${pad(mes)}` >= u.inativoDesde)) return null;
   m = m || {}; const imp = m.importado || {}; const prev = prevista(u, mes); const v = {};
   const doImp = (k) => { if (imp[k] != null) { v[k] = imp[k]; return true; } return false; };
   if (m.objetivo && m.objetivo.nivel != null) v.obj = m.objetivo.nivel; else if (!doImp("obj")) v.obj = null;
@@ -62,7 +63,7 @@ const media = (a) => { const x = a.filter((n) => n != null); return x.length ? x
 /* ---------- montagem dos dados ---------- */
 async function carregar({ listar, ler }, h) {
   const config = { diaFechamento: 10, faixaOk: 85, faixaAtencao: 70, ...((await ler("config", "geral")) || {}) };
-  const unidades = Object.fromEntries(Object.entries(await listar("unidade")).filter(([, u]) => u.ativo !== false));
+  const unidades = Object.fromEntries(Object.entries(await listar("unidade")).filter(([, u]) => u.ativo !== false || u.inativoDesde));
   const lideres = await listar("lider");
   const ant = h.mes === 1 ? { ano: h.ano - 1, mes: 12 } : { ano: h.ano, mes: h.mes - 1 };
   const av = {};
